@@ -1,7 +1,14 @@
-﻿import streamlit as st
+import streamlit as st
 import pandas as pd
 from pypdf import PdfReader
 from io import BytesIO
+
+import sys
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.financial_extractor import (
     analyse_financial_report,
@@ -10,11 +17,11 @@ from src.financial_extractor import (
 
 st.set_page_config(
     page_title="Annual Report Financial Analyst",
-    page_icon="📊",
+    page_icon="??",
     layout="wide"
 )
 
-st.title("📊 Annual Report Financial Analyst")
+st.title("?? Annual Report Financial Analyst")
 st.caption(
     "Extract financial information, compare performance across years, "
     "and review key financial ratios."
@@ -200,15 +207,15 @@ if uploaded_file is None:
     col1, col2, col3 = st.columns(3)
 
     with col1:
-        st.markdown("### 📈 Financial performance")
+        st.markdown("### ?? Financial performance")
         st.write("Review revenue, profit and assets across reporting years.")
 
     with col2:
-        st.markdown("### 📊 Financial ratios")
+        st.markdown("### ?? Financial ratios")
         st.write("Calculate profitability, growth and debt ratios.")
 
     with col3:
-        st.markdown("### 🔎 Evidence")
+        st.markdown("### ?? Evidence")
         st.write("Review extracted figures and their supporting text.")
 
     st.warning(
