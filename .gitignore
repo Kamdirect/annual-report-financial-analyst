@@ -9,3 +9,9 @@ data/processed/
 backups/
 *.pdf
 .streamlit/secrets.toml
+
+# Local testing and inspection files
+inspect_report.py
+inspect_tables.py
+test_unilever_extractor.py
+sample_report_extracted.txt
