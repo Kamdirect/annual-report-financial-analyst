@@ -610,111 +610,73 @@ def extract_financial_data(text):
 
             break
 
-    # Fallback for simple financial tables without statement headings.
-    if not any(item["records"] for item in results.values()):
-        for metric in ["Revenue", "Gross Profit", "Operating Profit",
-                       "Net Income", "Total Assets", "Total Liabilities",
-                       "Operating Cash Flow", "Total Debt"]:
-            for index, line in enumerate(lines):
-                if match_metric(line) != metric:
-                    continue
+    # Fallback: some annual reports disclose Gross Profit in an operating costs note.
+    if not results["Gross Profit"]["records"]:
+        for index, line in enumerate(lines):
+            if match_metric(line) != "Gross Profit":
+                continue
 
-                values = _collect_metric_values(lines, index, metric)
-                if not values:
-                    continue
+            nearby = "\\n".join(lines[max(0, index - 15):index])
+            years = extract_years(nearby)
 
-                nearby = "\\n".join(lines[max(0, index - 10):index])
-                years = extract_years(nearby)
+            if not years:
+                continue
 
-                if len(years) < len(values):
-                    for header_index in range(index - 1, max(-1, index - 15), -1):
-                        possible_years = extract_years(lines[header_index])
-                        if len(possible_years) >= len(values):
-                            years = possible_years
-                            break
+            values = _collect_metric_values(
+                lines, index, "Gross Profit", len(years)
+            )
 
-                if len(years) < len(values):
-                    continue
+            if len(values) != len(years):
+                continue
 
-                for year, value in zip(years[:len(values)], values):
-                    results[metric]["records"].append({
-                        "year": year,
-                        "value": value,
-                        "evidence": line.strip(),
-                        "source_line": index + 1
-                    })
-                break
+            for year, value in zip(years, values):
+                results["Gross Profit"]["records"].append({
+                    "year": year,
+                    "value": value,
+                    "evidence": line.strip(),
+                    "source_line": index + 1
+                })
 
-    # Find operating cash flow and total debt in other
-    # financial disclosures when absent from statements.
+            break
 
-    for metric in ["Operating Cash Flow", "Total Debt"]:
+    # Fallback for metrics not found in statement sections.
+    for metric in ["Revenue", "Gross Profit", "Operating Profit",
+                   "Net Income", "Total Assets", "Total Liabilities",
+                   "Operating Cash Flow", "Total Debt"]:
+
         if results[metric]["records"]:
             continue
-
-        candidates = []
 
         for index, line in enumerate(lines):
             if match_metric(line) != metric:
                 continue
 
-            values = _collect_metric_values(
-                lines, index, metric
-            )
-
+            values = _collect_metric_values(lines, index, metric)
             if not values:
                 continue
 
-            nearby = "\n".join(lines[max(0, index - 60):index])
-            years = sorted(set(extract_years(nearby)), reverse=True)
+            nearby = "\\n".join(lines[max(0, index - 10):index])
+            years = extract_years(nearby)
 
             if len(years) < len(values):
-                years = sorted(set(all_years), reverse=True)
+                for header_index in range(index - 1, max(-1, index - 15), -1):
+                    possible_years = extract_years(lines[header_index])
+                    if len(possible_years) >= len(values):
+                        years = possible_years
+                        break
 
             if len(years) < len(values):
                 continue
 
-            years = years[:len(values)]
-
-            candidates.append({
-                "years": years,
-                "values": values,
-                "evidence": line.strip(),
-                "source_line": index + 1
-            })
-
-        if candidates:
-            chosen = max(
-                candidates,
-                key=lambda item: len(item["values"])
-            )
-
-            for year, value in zip(
-                chosen["years"], chosen["values"]
-            ):
+            for year, value in zip(years[:len(values)], values):
                 results[metric]["records"].append({
                     "year": year,
                     "value": value,
-                    "evidence": chosen["evidence"],
-                    "source_line": chosen["source_line"]
+                    "evidence": line.strip(),
+                    "source_line": index + 1
                 })
 
-    for metric_data in results.values():
-        unique = []
-        seen = set()
-
-        for record in metric_data["records"]:
-            key = (record["year"], record["value"])
-
-            if key not in seen:
-                seen.add(key)
-                unique.append(record)
-
-        metric_data["records"] = unique
-        metric_data["matches_found"] = len(unique)
-        metric_data["evidence"] = [
-            record["evidence"] for record in unique
-        ]
+            break
 
     years = sorted(
         {
