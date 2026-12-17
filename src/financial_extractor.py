@@ -1,4 +1,4 @@
-﻿import re
+import re
 
 FINANCIAL_METRICS = {
     "Revenue": ["turnover", "revenue", "total revenue", "net sales", "sales revenue"],
@@ -716,8 +716,17 @@ def extract_financial_data(text):
             record["evidence"] for record in unique
         ]
 
+    years = sorted(
+        {
+            str(record["year"])
+            for metric_data in results.values()
+            for record in metric_data["records"]
+        },
+        reverse=True
+    )
+
     return {
-        "years": sorted(set(all_years), reverse=True),
+        "years": years,
         "metrics": results
     }
 
